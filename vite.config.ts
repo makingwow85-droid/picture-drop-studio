@@ -20,7 +20,7 @@ export default defineConfig({
           {
             urlPattern: ({ request, url }) => request.mode === "navigate" && url.pathname !== "/~oauth" && !url.pathname.startsWith("/~oauth/"),
             handler: "NetworkFirst",
-            options: { networkTimeoutSeconds: 3, expiration: { maxEntries: 10, maxAgeSeconds: 86400 } },
+            options: { networkTimeoutSeconds: 3 },
           },
           {
             urlPattern: ({ request, url }) => url.origin === self.location.origin && url.pathname.startsWith("/__l5e/assets-v1/") && (request.destination === "image" || request.destination === "audio"),

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import {
-  ArrowDown, ArrowLeft, ArrowRight, BookHeart, Check, ChevronLeft, ChevronRight,
-  CircleHelp, Clock3, Copy, Gift, Heart, LockKeyhole, Music2, Pause, PenLine,
-  Play, RotateCcw, Send, Share2, Sparkles, Star, Volume2, VolumeX, WandSparkles,
+  ArrowDown, ArrowLeft, ArrowRight, BookHeart, ChevronLeft, ChevronRight,
+  CircleHelp, Clock3, Gift, Heart, LockKeyhole, PenLine,
+  RotateCcw, Send, Share2, Sparkles, Star, Volume2, VolumeX, WandSparkles,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -34,7 +34,6 @@ const poems = [
   { lines: ["إذا الشعبُ يومًا أرادَ الحياةَ", "فلا بدَّ أن يستجيبَ القدرُ"], poet: "أبو القاسم الشابي" },
 ];
 const luckyMessages = ["سنة مليانة نجاح", "أيام جميلة في انتظارك", "بداية جديدة مليانة أمل", "أتمنى تحقق كل أحلامك", "سنة من الفرحة والإنجازات"];
-const colors = ["أحمر", "أزرق", "أخضر", "بنفسجي", "وردي", "برتقالي", "أصفر", "أسود", "أبيض", "سماوي", "ذهبي", "كحلي", "فضي", "تركواز", "رمادي", "نبيتي", "موف", "بمبي", "رصاصي", "بني", "بيج"];
 
 function countdown() {
   const remaining = Math.max(0, new Date("2026-12-31T22:00:00.000Z").getTime() - Date.now());
@@ -53,7 +52,7 @@ function formatDate(value: string) {
 
 export function NewYearExperience() {
   const [stage, setStage] = useState<Stage>("home");
-  const [count, setCount] = useState(countdown);
+  const [count, setCount] = useState<ReturnType<typeof countdown> | null>(null);
   const [name, setName] = useState("");
   const [consent, setConsent] = useState(false);
   const [penColor, setPenColor] = useState("#2b245b");
@@ -69,6 +68,7 @@ export function NewYearExperience() {
   const [musicOn, setMusicOn] = useState(false);
   const [volume, setVolume] = useState(0.55);
   const [typed, setTyped] = useState(false);
+  const [typedCount, setTypedCount] = useState(0);
   const [poemIndex, setPoemIndex] = useState(0);
   const [wishInput, setWishInput] = useState("");
   const [wish, setWish] = useState("");
@@ -86,6 +86,7 @@ export function NewYearExperience() {
 
   useEffect(() => {
     registerAppShell();
+    setCount(countdown());
     const timer = window.setInterval(() => setCount(countdown()), 1000);
     const install = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPrompt); };
     window.addEventListener("beforeinstallprompt", install);
@@ -122,12 +123,14 @@ export function NewYearExperience() {
   useEffect(() => {
     if (stage !== "surprise") return;
     setTyped(false);
+    setTypedCount(0);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) { setTyped(true); return; }
     const full = giftMessage;
     let index = 0;
     const interval = window.setInterval(() => {
       index += 2;
+      setTypedCount(index);
       if (index >= full.length) { setTyped(true); window.clearInterval(interval); }
     }, 28);
     return () => window.clearInterval(interval);
@@ -306,17 +309,17 @@ export function NewYearExperience() {
             <button className="subtle-button" onClick={() => void share()}>شارك الفرحة <Share2 size={16} /></button>
           </div>
           <div className="countdown-panel" aria-live="polite">
-            <div className="countdown-caption"><Clock3 size={15} /> {count.started ? "أهلًا بسنة 2027 🎉" : "باقي على بداية السنة الجديدة"}</div>
-            {!count.started && <div className="countdown-digits" dir="ltr">{[[count.days,"يوم"],[count.hours,"ساعة"],[count.minutes,"دقيقة"],[count.seconds,"ثانية"]].map(([value,label]) => <div className="count-unit" key={label}><strong>{String(value).padStart(2,"0")}</strong><span>{label}</span></div>)}</div>}
+            <div className="countdown-caption"><Clock3 size={15} /> {count?.started ? "أهلًا بسنة 2027 🎉" : "باقي على بداية السنة الجديدة"}</div>
+            {count && !count.started && <div className="countdown-digits" dir="ltr">{[[count.days,"يوم"],[count.hours,"ساعة"],[count.minutes,"دقيقة"],[count.seconds,"ثانية"]].map(([value,label]) => <div className="count-unit" key={label}><strong>{String(value).padStart(2,"0")}</strong><span>{label}</span></div>)}</div>}
             <span className="cairo-note">على توقيت القاهرة · Africa/Cairo</span>
           </div>
           <div className="guestbook-teaser"><span className="teaser-icon"><BookHeart /></span><span><b>دفتر ذكريات مصطفى</b><small>اكتب اسمك وسيب ذكرى حلوة</small></span><button onClick={openBook} aria-label="افتح دفتر الذكريات"><ArrowLeft size={17} /></button></div>
         </div>
         <div className="welcome-art">
           <div className="art-glow" />
-          <div className="hero-photo-frame"><img src={photos[0]?.src} alt={photos[0]?.alt ?? "مصطفى"} fetchPriority="high" /><div className="photo-tag"><Sparkles size={13} /><span>بداية حكاية جديدة</span></div></div>
-          <div className="photo-float photo-float-top"><img src={photos[1]?.src} alt={photos[1]?.alt ?? "صورة تذكارية"} loading="lazy" /></div>
-          <div className="photo-float photo-float-bottom"><img src={photos[2]?.src} alt={photos[2]?.alt ?? "صورة تذكارية"} loading="lazy" /><span>لحظات متتنسيش</span></div>
+          <div className="hero-photo-frame"><img src={photos[0]?.src} alt={photos[0]?.alt ?? "مصطفى"} fetchPriority="high" width={1784} height={1920} /><div className="photo-tag"><Sparkles size={13} /><span>بداية حكاية جديدة</span></div></div>
+          <div className="photo-float photo-float-top"><img src={photos[1]?.src} alt={photos[1]?.alt ?? "صورة تذكارية"} width={1280} height={872} /></div>
+          <div className="photo-float photo-float-bottom"><img src={photos[2]?.src} alt={photos[2]?.alt ?? "صورة تذكارية"} width={672} height={1493} /><span>لحظات متتنسيش</span></div>
           <div className="orbit orbit-one" /><div className="orbit orbit-two" />
           <button className="year-medallion" onClick={yearClick} aria-label="رقم السنة، اضغط خمس مرات للمفاجأة المخفية"><span>سنة</span><b>2027</b><Sparkles /></button>
           <div className="floating-star star-a">✧</div><div className="floating-star star-b">✦</div><div className="floating-star star-c">✧</div>
@@ -346,7 +349,7 @@ export function NewYearExperience() {
               {guestError && <p className="inline-error" role="status">{guestError}</p>}
               {guestLoading && <div className="guest-loading">بنفتح دفتر الذكريات…</div>}
               {!guestLoading && !guestError && signatures.length===0 && <div className="empty-book"><BookHeart size={26} /><p>أول صفحة لسه فاضية.. يمكن توقيعك يبقى أول ذكرى فيها ❤️</p></div>}
-              <div className="signature-list">{signatures.map((item) => <article className="signature-card" key={item.id}><div className="signature-name"><b>{item.display_name}</b><time>{formatDate(item.created_at)}</time></div><img src={item.signature_data} alt={`توقيع ${item.display_name}`} loading="lazy" /></article>)}</div>
+              <div className="signature-list">{signatures.map((item) => <article className="signature-card" key={item.id}><div className="signature-name"><b>{item.display_name}</b><time>{formatDate(item.created_at)}</time></div><img src={item.signature_data} alt={`توقيع ${item.display_name}`} loading="lazy" width={900} height={260} /></article>)}</div>
               {signatureCount > 6 && <div className="gallery-pager"><button disabled={guestPage===0} onClick={() => setGuestPage((page) => page - 1)} aria-label="التوقيعات الأحدث"><ChevronRight /></button><span>{guestPage + 1} / {Math.ceil(signatureCount / 6)}</span><button disabled={(guestPage + 1) * 6 >= signatureCount} onClick={() => setGuestPage((page) => page + 1)} aria-label="التوقيعات الأقدم"><ChevronLeft /></button></div>}
             </div>
           </aside>
@@ -372,11 +375,11 @@ export function NewYearExperience() {
           <div className="gift-box"><div className="gift-aura" /><div className="gift-lid"><span className="gift-bow">✿</span></div><div className="gift-body"><Gift size={55} strokeWidth={1.2} /><Sparkles className="gift-star star-left" /><Sparkles className="gift-star star-right" /></div><div className="gift-shadow" /></div>
           <button className="replay-button" onClick={rewatch}><RotateCcw size={15} /> إعادة المفاجأة</button>
         </section>
-        <section id="the-gift" className="content-section letter-section"><div className="section-heading"><div className="eyebrow"><span className="eyebrow-line" /> رسالة مخصوصة ليك</div><h2>رسالة من <i>القلب</i> ❤️</h2></div><article className="glass-card letter-card"><div className="letter-top"><span>بكل الحب، ليك أنت</span><span className="letter-ornament">✳</span></div><p className="typed-letter">{typed ? giftMessage : giftMessage.slice(0, Math.min(giftMessage.length, Math.max(0, Math.floor(Date.now() / 28) % (giftMessage.length + 1))))}<span className={typed ? "typing-cursor hidden" : "typing-cursor"}>▍</span></p>{!typed && <button className="skip-type" onClick={() => setTyped(true)}>عرض الرسالة كاملة <ArrowLeft size={14} /></button>}<div className="letter-bottom"><span>مصطفى</span><span>✦ 2027 ✦</span></div></article><p className="after-letter">اللون اللي اخترته هو لون المفاجأة دي.. أتمنى تكون عجبتك ❤️</p></section>
-        <section className="content-section dedication-section"><div className="dedication-grid"><div className="glass-card dedication-card"><div className="eyebrow"><span className="eyebrow-line" /> من القلب</div><h2>إهداء من <i>مصطفى</i> ❤️</h2><p>إلى كل شخص غالي على قلبي...<br /><br />مع بداية سنة 2027، حبيت أقدملكم المفاجأة الصغيرة دي، وأقولكم إن وجودكم في حياتي من أجمل الحاجات.<br /><br />يا رب السنة الجديدة تكون مليانة فرحة ونجاح وضحك وأيام حلوة، وتتحقق فيها كل أمنياتكم.<br /><br />كل سنة وأنتم طيبين، ومنورين حياتي ❤️</p><span className="gold-signature">مصطفى ✨</span></div><div className="dedication-photo"><img src={photos[photoIndex]?.src} alt={photos[photoIndex]?.alt ?? "مصطفى"} loading="lazy" /><div className="photo-caption"><span>ذكرى من ذكرياتنا</span><div><button onClick={() => setPhotoIndex((index) => (index + photos.length - 1) % photos.length)} aria-label="الصورة السابقة"><ChevronRight /></button><button onClick={() => setPhotoIndex((index) => (index + 1) % photos.length)} aria-label="الصورة التالية"><ChevronLeft /></button></div></div><span className="photo-count">0{photoIndex + 1} / 0{photos.length}</span></div></div></section>
+        <section id="the-gift" className="content-section letter-section"><div className="section-heading"><div className="eyebrow"><span className="eyebrow-line" /> رسالة مخصوصة ليك</div><h2>رسالة من <i>القلب</i> ❤️</h2></div><article className="glass-card letter-card"><div className="letter-top"><span>بكل الحب، ليك أنت</span><span className="letter-ornament">✳</span></div><p className="typed-letter">{typed ? giftMessage : giftMessage.slice(0, typedCount)}<span className={typed ? "typing-cursor hidden" : "typing-cursor"}>▍</span></p>{!typed && <button className="skip-type" onClick={() => setTyped(true)}>عرض الرسالة كاملة <ArrowLeft size={14} /></button>}<div className="letter-bottom"><span>مصطفى</span><span>✦ 2027 ✦</span></div></article><p className="after-letter">اللون اللي اخترته هو لون المفاجأة دي.. أتمنى تكون عجبتك ❤️</p></section>
+        <section className="content-section dedication-section"><div className="dedication-grid"><div className="glass-card dedication-card"><div className="eyebrow"><span className="eyebrow-line" /> من القلب</div><h2>إهداء من <i>مصطفى</i> ❤️</h2><p>إلى كل شخص غالي على قلبي...<br /><br />مع بداية سنة 2027، حبيت أقدملكم المفاجأة الصغيرة دي، وأقولكم إن وجودكم في حياتي من أجمل الحاجات.<br /><br />يا رب السنة الجديدة تكون مليانة فرحة ونجاح وضحك وأيام حلوة، وتتحقق فيها كل أمنياتكم.<br /><br />كل سنة وأنتم طيبين، ومنورين حياتي ❤️</p><span className="gold-signature">مصطفى ✨</span></div><div className="dedication-photo"><img src={photos[photoIndex]?.src} alt={photos[photoIndex]?.alt ?? "مصطفى"} loading="lazy" width={720} height={960} /><div className="photo-caption"><span>ذكرى من ذكرياتنا</span><div><button onClick={() => setPhotoIndex((index) => (index + photos.length - 1) % photos.length)} aria-label="الصورة السابقة"><ChevronRight /></button><button onClick={() => setPhotoIndex((index) => (index + 1) % photos.length)} aria-label="الصورة التالية"><ChevronLeft /></button></div></div><span className="photo-count">0{photoIndex + 1} / 0{photos.length}</span></div></div></section>
         <section id="poetry" className="content-section poetry-section"><div className="section-heading"><div className="eyebrow"><span className="eyebrow-line" /> كلمات تليق ببداية جديدة</div><h2>كلمات من <i>الشعراء</i> ✨</h2></div><article className="poem-card glass-card"><div className="poem-mark">“</div><div className="poem-lines"><p>{poems[poemIndex]?.lines[0]}</p><p>{poems[poemIndex]?.lines[1]}</p></div><span className="poet-name">— {poems[poemIndex]?.poet}</span><div className="poem-controls"><button onClick={() => setPoemIndex((index) => (index + poems.length - 1) % poems.length)} aria-label="البيت السابق"><ChevronRight /></button><span>{poemIndex + 1} / {poems.length}</span><button onClick={() => setPoemIndex((index) => (index + 1) % poems.length)} aria-label="البيت التالي"><ChevronLeft /></button><button className="poem-share" onClick={() => shareOnWhatsapp(`${poems[poemIndex]?.lines.join("\n")} — ${poems[poemIndex]?.poet}`)}><Share2 size={15} /> شارك البيت</button></div></article><p className="poetry-closing">سنة جديدة، وأحلام جديدة، وأمنيات أتمنى أن تتحقق لك كلها. كل سنة وأنت منور حياتنا ❤️</p></section>
         <section id="wishes" className="content-section wishes-section"><div className="section-heading"><div className="eyebrow"><span className="eyebrow-line" /> أمنية بينك وبين السنة</div><h2>صندوق أمنيات <i>2027</i> ✨</h2><p>اكتب أمنية حلوة لنفسك.. هتفضل محفوظة على جهازك بس، ومش هتظهر لحد.</p></div><div className="wishes-grid"><article className="glass-card wish-card"><div className="wish-star">✦</div>{wish ? <><span className="wish-label">أمنيتك للسنة الجديدة</span><p className="saved-wish">{wish}</p><button className="text-action" onClick={() => { setWishInput(wish); setWish(""); }}>اكتب أمنية جديدة <PenLine size={14} /></button></> : <><label htmlFor="wish-input">أمنيتك الحلوة</label><textarea id="wish-input" value={wishInput} maxLength={160} onChange={(event) => setWishInput(event.target.value)} placeholder="أتمنى في 2027..." /><div className="wish-form-bottom"><small>{wishInput.length}/160</small><button className="primary-button small-button" onClick={saveWish} disabled={!wishInput.trim()}>احفظ أمنيتك <Star size={15} /></button></div></>}</article><article className="glass-card wheel-card"><div className="eyebrow"><span className="eyebrow-line" /> دورها.. وشوف الحظ جايب إيه</div><div className="fortune-wheel" style={{ transform: `rotate(${wheelTurn * 360 + (wheelMessage ? 675 : 0)}deg)` }}><span>2027</span><i>✦</i><b>🎡</b></div><button className="primary-button small-button" onClick={spinWheel}>لف عجلة الحظ <Sparkles size={15} /></button><p className="wheel-result" aria-live="polite">{wheelMessage || "رسالة تفاؤل جديدة مستنياك"}</p></article></div></section>
-        <section className="content-section memory-photos"><div className="section-heading"><div className="eyebrow"><span className="eyebrow-line" /> حاجات حلوة بتفضل جوانا</div><h2>لحظات <i>من الحكاية</i> 📸</h2></div><div className="photo-strip">{photos.map((photo, index) => <button key={photo.src} onClick={() => setPhotoIndex(index)} className={index === photoIndex ? "photo-thumb selected" : "photo-thumb"} aria-label={`عرض ${photo.alt}`}><img src={photo.src} alt={photo.alt} loading="lazy" /></button>)}</div></section>
+        <section className="content-section memory-photos"><div className="section-heading"><div className="eyebrow"><span className="eyebrow-line" /> حاجات حلوة بتفضل جوانا</div><h2>لحظات <i>من الحكاية</i> 📸</h2></div><div className="photo-strip">{photos.map((photo, index) => <button key={photo.src} onClick={() => setPhotoIndex(index)} className={index === photoIndex ? "photo-thumb selected" : "photo-thumb"} aria-label={`عرض ${photo.alt}`}><img src={photo.src} alt={photo.alt} loading="lazy" width={300} height={400} /></button>)}</div></section>
         <section className="content-section closing-section"><div className="closing-heart"><Heart fill="currentColor" /></div><h2>كل سنة وأنتم <i>طيبين</i> ❤️</h2><p>ربنا يجعلها سنة فرحة وحكايات حلوة.. ويجمعنا دايمًا على خير ✨</p><div className="closing-actions"><button className="primary-button" onClick={() => void shareOnWhatsapp("كل سنة وأنت طيب ❤️ سنة سعيدة عليك!")}>شارك التهنئة <Send size={16} /></button><button className="subtle-button" onClick={() => void share()}>شارك الموقع <Share2 size={16} /></button><button className="subtle-button" onClick={openBook}>شوف التوقيعات <BookHeart size={16} /></button></div></section>
         <footer className="site-footer"><div className="footer-rule"><span /><Sparkles size={14} /><span /></div><button className="footer-year" onClick={yearClick}>2027</button><p>صُنع بكل حب بواسطة مصطفى © 2027</p><button className="footer-home" onClick={rewatch}>العودة للصفحة الأولى</button></footer>
       </div>}
